@@ -187,6 +187,10 @@ AI 코딩 도구에게 "이 저장소를 설치해서 MCP로 연결해 줘"라�
 | `peer.py`, `work.py` | AI 간 검토 요청, 순차 개발 단계 실행 |
 | `archive.cmd`, `archive.ps1` | 설치·실행 스크립트 |
 
+## 변경 이력
+
+버전별 변경 사항은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
+
 ## 라이선스
 
 [MIT](LICENSE). 형태소 분석에 쓰는 [Kiwi](https://github.com/bab2min/kiwipiepy)를 비롯한 의존 패키지는 각자의 라이선스를 따릅니다.
