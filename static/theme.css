@@ -1,0 +1,102 @@
+/* Theme palettes. Each value is light-dark(light, dark); data-mode picks the scheme
+   (system follows the OS). Selectors are not tied to :root so settings previews can nest them. */
+:root { color-scheme: light dark; }
+[data-mode="light"] { color-scheme: light; }
+[data-mode="dark"] { color-scheme: dark; }
+
+[data-theme="paper"] {
+  --bg: light-dark(#faf9f5, #262624); --surface: light-dark(#ffffff, #30302e);
+  --hd-bg: light-dark(#f0eee6, #1f1e1d); --hd-fg: light-dark(#3d3929, #e8e6dc); --hd-line: light-dark(#e2ded3, #33322f); --hd-accent: light-dark(#c96442, #d97757);
+  --ink: light-dark(#3d3929, #e8e6dc); --muted: light-dark(#7a766c, #a3a097); --line: light-dark(#e6e2d8, #3e3d39);
+  --hover: light-dark(#f0eee6, #393937); --bubble: light-dark(#f0eee6, #393937);
+  --accent: light-dark(#b85a3a, #d97757); --on-accent: light-dark(#ffffff, #1f1e1d);
+  --code-bg: light-dark(#fdfcf9, #1f1e1d); --code-head: light-dark(#f0eee6, #2b2a27);
+  --inl-fg: light-dark(#a8452a, #eba987); --inl-bg: light-dark(#f0eee6, #393937);
+  --kw: light-dark(#8a3f9e, #d4a5f0); --str: light-dark(#3f7a3a, #a9cf8c); --num: light-dark(#b2531f, #e8a86f);
+  --fn: light-dark(#2b5f9e, #8fb5ff); --com: light-dark(#8f8a7e, #8e8b82); --type: light-dark(#a1561c, #e6b673);
+  --answer: ui-serif, Georgia, "Malgun Gothic", serif;
+}
+[data-theme="slate"] {
+  --bg: light-dark(#f6f7f9, #0f141b); --surface: light-dark(#ffffff, #161c25);
+  --hd-bg: light-dark(#ffffff, #0b1016); --hd-fg: light-dark(#1f2937, #e5e7eb); --hd-line: light-dark(#e5e7eb, #1f2732); --hd-accent: light-dark(#3b6fd8, #6b9bff);
+  --ink: light-dark(#1f2937, #e5e7eb); --muted: light-dark(#6b7280, #9aa4b2); --line: light-dark(#e5e7eb, #263040);
+  --hover: light-dark(#eef1f5, #1e2633); --bubble: light-dark(#e8eefc, #1e2a3d);
+  --accent: light-dark(#3366cc, #6b9bff); --on-accent: light-dark(#ffffff, #0b1016);
+  --code-bg: light-dark(#f8fafc, #0b1016); --code-head: light-dark(#eef1f5, #151c27);
+  --inl-fg: light-dark(#be185d, #f9a8d4); --inl-bg: light-dark(#f1f3f7, #1e2633);
+  --kw: light-dark(#7c3aed, #c4a7ff); --str: light-dark(#15803d, #86efac); --num: light-dark(#c2410c, #fdba74);
+  --fn: light-dark(#1d4ed8, #93c5fd); --com: light-dark(#6b7280, #7b8696); --type: light-dark(#b45309, #fcd34d);
+  --answer: Inter, "Malgun Gothic", sans-serif;
+}
+[data-theme="forest"] {
+  --bg: light-dark(#f4f6f4, #0f1a1a); --surface: light-dark(#ffffff, #152323);
+  --hd-bg: light-dark(#18383a, #0a1414); --hd-fg: light-dark(#ffffff, #dce8e3); --hd-line: light-dark(#18383a, #1c2e2c); --hd-accent: light-dark(#97d9c1, #5fcfa6);
+  --ink: light-dark(#1e3235, #dce8e3); --muted: light-dark(#526866, #8fa8a1); --line: light-dark(#d1dcd7, #24403b);
+  --hover: light-dark(#e1eee7, #1b3330); --bubble: light-dark(#e3eee8, #1b3330);
+  --accent: light-dark(#176b50, #5fcfa6); --on-accent: light-dark(#ffffff, #0a1414);
+  --code-bg: light-dark(#f8faf8, #0b1515); --code-head: light-dark(#e9eeea, #132322);
+  --inl-fg: light-dark(#1d6b52, #86e3c1); --inl-bg: light-dark(#e5ece7, #1a2e2c);
+  --kw: light-dark(#68409a, #c3a6f0); --str: light-dark(#226742, #8fd9a8); --num: light-dark(#a24f17, #f2b880);
+  --fn: light-dark(#245c95, #8cc4ff); --com: light-dark(#576a62, #6f8a83); --type: light-dark(#8a5a12, #e9c46a);
+  --answer: Inter, "Malgun Gothic", sans-serif;
+}
+[data-theme="ink"] {
+  --bg: light-dark(#ffffff, #0a0a0a); --surface: light-dark(#ffffff, #141414);
+  --hd-bg: light-dark(#ffffff, #0a0a0a); --hd-fg: light-dark(#111111, #ededed); --hd-line: light-dark(#e6e6e6, #222222); --hd-accent: light-dark(#111111, #ededed);
+  --ink: light-dark(#111111, #ededed); --muted: light-dark(#666666, #8f8f8f); --line: light-dark(#e6e6e6, #262626);
+  --hover: light-dark(#f2f2f2, #1c1c1c); --bubble: light-dark(#f2f2f2, #1c1c1c);
+  --accent: light-dark(#111111, #ededed); --on-accent: light-dark(#ffffff, #0a0a0a);
+  --code-bg: light-dark(#fafafa, #111111); --code-head: light-dark(#f2f2f2, #1a1a1a);
+  --inl-fg: light-dark(#111111, #ededed); --inl-bg: light-dark(#efefef, #222222);
+  --kw: light-dark(#6f42c1, #c4a1ff); --str: light-dark(#22863a, #9be29b); --num: light-dark(#005cc5, #79b8ff);
+  --fn: light-dark(#6f42c1, #d2a8ff); --com: light-dark(#8a8a8a, #7a7a7a); --type: light-dark(#b35900, #ffb86b);
+  --answer: Inter, "Malgun Gothic", sans-serif;
+}
+[data-theme="tidal"] {
+  --bg: light-dark(#eff8fa, #0a1923); --surface: light-dark(#fcffff, #102632);
+  --hd-bg: light-dark(#12394a, #08141d); --hd-fg: light-dark(#edfcff, #e0f6fa); --hd-line: light-dark(#265467, #294855); --hd-accent: light-dark(#80e6ea, #74dce6);
+  --ink: light-dark(#173442, #ddf2f5); --muted: light-dark(#475f6c, #9fbac5); --line: light-dark(#bcd5db, #305160);
+  --hover: light-dark(#d5eaef, #1c3947); --bubble: light-dark(#d7f0ef, #173e48);
+  --accent: light-dark(#006674, #73dce3); --on-accent: light-dark(#ffffff, #082531);
+  --code-bg: light-dark(#f5fbfd, #091923); --code-head: light-dark(#dfedf1, #17303e);
+  --inl-fg: light-dark(#005667, #9ee9ef); --inl-bg: light-dark(#dceff1, #193743);
+  --kw: light-dark(#594195, #c5b3ff); --str: light-dark(#126752, #83dfbd); --num: light-dark(#925019, #f8c68a);
+  --fn: light-dark(#14588c, #83caff); --com: light-dark(#546875, #9aafba); --type: light-dark(#8a3b68, #eca3d2);
+  --answer: Inter, "Malgun Gothic", sans-serif;
+}
+[data-theme="iris"] {
+  --bg: light-dark(#f6f3fc, #191525); --surface: light-dark(#fefcff, #241e32);
+  --hd-bg: light-dark(#ece5f9, #1b1529); --hd-fg: light-dark(#35264d, #efe8fa); --hd-line: light-dark(#d8cbe9, #453655); --hd-accent: light-dark(#694297, #c6a6fc);
+  --ink: light-dark(#352d41, #eee7fa); --muted: light-dark(#695875, #bbaacb); --line: light-dark(#ddd1e8, #483c56);
+  --hover: light-dark(#eae1f5, #352944); --bubble: light-dark(#ebe2fa, #382b4b);
+  --accent: light-dark(#693f96, #cba9fb); --on-accent: light-dark(#ffffff, #291539);
+  --code-bg: light-dark(#faf7ff, #191421); --code-head: light-dark(#eee7f6, #2d223a);
+  --inl-fg: light-dark(#613785, #dcb6fa); --inl-bg: light-dark(#ede4f6, #392c46);
+  --kw: light-dark(#6b3696, #d3a5ff); --str: light-dark(#286650, #99d8b7); --num: light-dark(#943c64, #ffa4c8);
+  --fn: light-dark(#3e518c, #adc1ff); --com: light-dark(#71647c, #b4a4bc); --type: light-dark(#86501e, #efc586);
+  --answer: Inter, "Malgun Gothic", sans-serif;
+}
+[data-theme="ember"] {
+  --bg: light-dark(#fbf4e6, #211a12); --surface: light-dark(#fffcf5, #30261b);
+  --hd-bg: light-dark(#54341f, #1c150e); --hd-fg: light-dark(#fff4dd, #fff0da); --hd-line: light-dark(#6a4830, #51402c); --hd-accent: light-dark(#ffcf82, #ffc780);
+  --ink: light-dark(#44321f, #f5e6d2); --muted: light-dark(#72604b, #c0ad96); --line: light-dark(#dfd0b7, #50412f);
+  --hover: light-dark(#f0e3ca, #403222); --bubble: light-dark(#f5e4c5, #47341f);
+  --accent: light-dark(#8d481b, #f1b779); --on-accent: light-dark(#ffffff, #311e0f);
+  --code-bg: light-dark(#fffaef, #20180f); --code-head: light-dark(#f4e8d2, #382a1c);
+  --inl-fg: light-dark(#784218, #ffcd91); --inl-bg: light-dark(#f1e4cb, #413021);
+  --kw: light-dark(#803953, #f5a4bc); --str: light-dark(#476025, #b8d68a); --num: light-dark(#974814, #ffc27e);
+  --fn: light-dark(#325b76, #9ecbe7); --com: light-dark(#75634c, #b9a68f); --type: light-dark(#705183, #d8b4ee);
+  --answer: Georgia, "Batang", serif;
+}
+[data-theme="cherry"] {
+  --bg: light-dark(#fbf4f5, #22161c); --surface: light-dark(#fffcfd, #30212a);
+  --hd-bg: light-dark(#641d3a, #301321); --hd-fg: light-dark(#fff4f7, #fbe8ed); --hd-line: light-dark(#80304e, #513343); --hd-accent: light-dark(#ffc7d5, #f6a2bb);
+  --ink: light-dark(#402c35, #f5e6ed); --muted: light-dark(#735965, #c2a9b6); --line: light-dark(#e8ced7, #563c49);
+  --hover: light-dark(#f6e2e8, #412b36); --bubble: light-dark(#f8e0e7, #482b38);
+  --accent: light-dark(#913250, #f5a6bd); --on-accent: light-dark(#ffffff, #321420);
+  --code-bg: light-dark(#fff8fa, #20151c); --code-head: light-dark(#f6e6eb, #37232e);
+  --inl-fg: light-dark(#88304b, #ffc0d2); --inl-bg: light-dark(#f5e1e8, #442c38);
+  --kw: light-dark(#80345f, #f9add5); --str: light-dark(#336650, #9dddb8); --num: light-dark(#964821, #ffbc91);
+  --fn: light-dark(#47588b, #b3c8fa); --com: light-dark(#76616c, #bfa7b3); --type: light-dark(#71438b, #deb2f0);
+  --answer: Inter, "Malgun Gothic", sans-serif;
+}

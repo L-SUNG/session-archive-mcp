@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko" data-theme="{{ ui.theme }}" data-mode="{{ ui.mode }}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% if view=='help' %}도움말 · {% elif view in ('settings','groups','proposal','collection','projects') %}설정 · {% elif view in ('requests','request') %}요청 · {% elif view=='dashboard' %}대시보드 · {% elif view=='index' %}대화 목록 · {% elif view=='search' %}{{ (q ~ ' · ') if q }}검색 · {% elif view=='detail' %}{{ data.title or '대화' }} · {% endif %}세션 보관함</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='theme.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='archive.css') }}">
+{% if view == 'dashboard' %}<script defer src="{{ url_for('static',filename='dashboard.js') }}"></script>{% endif %}
+{% if view in ('detail', 'request') %}<link rel="stylesheet" href="{{ url_for('static',filename='chat.css') }}"><script defer src="{{ url_for('static',filename='chat.js') }}"></script>{% endif %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+{% macro status_line() %}<p class="status status-line{% if status.running %} running{% endif %}" role="status">{{ '수집 중…' if status.running else status.detail }}</p>{% endmacro %}
+{% macro nav_link(endpoint, name, label) %}<a href="{{ url_for(endpoint) }}"{% if view==name %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
+<header><div class="bar">
+<a class="brand" href="{{ url_for('dashboard') if view!='login' else url_for('login') }}"><span class="symbol" aria-hidden="true">▤</span><span class="brand-name">세션 보관함</span></a>
+{% if view!='login' %}<nav class="top-nav" aria-label="관리 메뉴">{{ nav_link('dashboard','dashboard','대시보드') }}{{ nav_link('index','index','대화 목록') }}{{ nav_link('search_page','search','검색') }}<a href="{{ url_for('requests_page') }}"{% if view in ('requests','request') %} aria-current="page"{% endif %}>요청{% if peer_active %} <span class="badge accent">{{ peer_active }}</span>{% endif %}</a><a href="{{ url_for('settings_page') }}"{% if view in ('settings','groups','proposal','collection','projects') %} aria-current="page"{% endif %}>설정{% if pending_count %} <span class="badge accent">{{ pending_count }}</span>{% endif %}</a>{{ nav_link('help_page','help','도움말') }}
+<form method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button>로그아웃</button></form></nav>{% endif %}
+</div></header>
+<main class="view-{{ view }}">
+{% if view=='login' %}
+<section class="card login"><h1>관리자 로그인</h1><p class="subtitle">이 PC의 Claude·GPT 대화 보관함</p>
+<form method="post">{{ csrf() }}
+<label for="pw">비밀번호</label><input id="pw" type="password" name="password" autocomplete="current-password" required autofocus>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}<button class="primary">로그인</button></form></section>
+{% elif view=='help' %}
+{% include 'help.html' %}
+{% elif view=='settings' %}
+{% include 'settings.html' %}
+{% elif view=='groups' %}
+{% include 'groups.html' %}
+{% elif view=='proposal' %}
+{% include 'proposal.html' %}
+{% elif view=='collection' %}
+{% include 'collection.html' %}
+{% elif view=='projects' %}
+{% include 'projects.html' %}
+{% elif view=='requests' %}
+{% include 'requests.html' %}
+{% elif view=='request' %}
+{% include 'request.html' %}
+{% elif view=='dashboard' %}
+{% include 'dashboard.html' %}
+{% elif view=='search' %}
+{% include 'search.html' %}
+{% elif view=='index' %}
+<div class="list-tools">
+<div class="page-head"><h1>대화 목록</h1>
+<nav class="segmented" aria-label="AI 필터">
+<a href="{{ url_for('index', q=q or None, group=group or None) }}"{% if not selected %} aria-current="true"{% endif %}>둘 다</a>
+{% for a in apps %}<a href="{{ url_for('index', repo=a.id, q=q or None, group=group or None) }}"{% if selected == a.id %} aria-current="true"{% endif %}><span class="swatch s-{{ a.app|lower }}" aria-hidden="true"></span>{{ a.app }}만</a>{% endfor %}
+</nav></div>
+<form class="search" method="get" role="search">{% if selected %}<input type="hidden" name="repo" value="{{ selected }}">{% endif %}{% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+<input type="search" aria-label="세션 제목 또는 본문 검색" name="q" placeholder="세션 제목 또는 본문 검색" value="{{ q }}"><button>검색</button>
+{% if q %}<a class="small-link" href="{{ url_for('index', repo=selected, group=group or None) }}">검색 지우기</a>{% endif %}</form>
+{% if catalog.groups %}<nav class="chips" aria-label="그룹 필터">
+<a href="{{ url_for('index', repo=selected, q=q or None) }}"{% if not group %} aria-current="true"{% endif %}>전체</a>
+{% for g in catalog.groups %}<a href="{{ url_for('index', repo=selected, q=q or None, group=g.id) }}"{% if group == g.id|string %} aria-current="true"{% endif %}>{{ g.name }} <small>{{ g.conversations }}</small></a>{% endfor %}
+<a href="{{ url_for('index', repo=selected, q=q or None, group='none') }}"{% if group == 'none' %} aria-current="true"{% endif %}>미분류 <small>{{ catalog.unclassified }}</small></a>
+</nav>{% endif %}
+{% if q %}<p class="note">검색 결과는 그룹 이름·키워드와 맞는 대화, 그룹이 있는 대화, 미분류 대화 순으로 보입니다.</p>{% endif %}
+</div>
+<div class="session-groups{% if selected %} single{% endif %}">{% for repo in repos %}
+<section class="card repo-card">
+<div class="repo-head"><div><h2><span class="swatch s-{{ repo.app|lower }}" aria-hidden="true"></span>{{ repo.app }}</h2><small>{{ repo.pc }}</small></div>
+<span class="badge">{% if q or group %}{{ '{:,}'.format(repo.found) }} / {% endif %}세션 {{ '{:,}'.format(repo.sessions) }}개</span>{% if repo.paused %}<a class="badge" href="{{ url_for('collection_page') }}" title="설정 → 수집에서 재개">수집 일시정지됨</a>{% endif %}</div>
+<ul class="session-list scroll">{% for row in repo.rows %}
+<li id="s{{ row.id }}"><a href="{{ url_for('detail',sid=row.id) }}"><span class="row-title"><b>{{ row.title or '제목 없는 대화' }}</b>{% for g in row.groups %}<span class="badge tag">{{ g.name }}</span>{% endfor %}</span><small>{% if row.record_count > 1 %}<span>기록 {{ row.record_count }}</span>{% endif %}<time datetime="{{ row.updated }}">{{ row.updated|localtime('%m-%d %H:%M') }}</time></small></a>
+{% if catalog.groups %}{% set mine = row.groups|map(attribute='id')|list %}
+<button type="button" class="ghost small row-action" popovertarget="pick-{{ row.id }}" aria-label="{{ row.title or '제목 없는 대화' }} 그룹 지정" title="그룹 지정">그룹</button>
+<div popover id="pick-{{ row.id }}" class="group-popover"><form method="post" action="{{ url_for('session_groups', sid=row.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ here }}">
+<p class="popover-title"><b>{{ row.title or '제목 없는 대화' }}</b><small>{{ repo.app }} · #{{ row.id }} · 여러 그룹을 고를 수 있습니다</small></p>
+<ul class="check-list">{% for g in catalog.groups %}<li><label class="check"><input type="checkbox" name="group" value="{{ g.id }}"{% if g.id in mine %} checked{% endif %}><span>{{ g.name }}{% if g.description %} <small>{{ g.description }}</small>{% endif %}</span></label></li>{% endfor %}</ul>
+<div class="popover-actions"><button type="button" popovertarget="pick-{{ row.id }}" popovertargetaction="hide">취소</button><button class="primary">저장</button></div></form></div>{% endif %}</li>
+{% else %}<li class="empty">{{ '검색 결과가 없습니다.' if q else '수집된 세션이 없습니다.' }}</li>{% endfor %}</ul>
+{% if repo.more %}<div class="repo-foot"><span class="note">최근 {{ repo.rows|length }}개 / {{ '{:,}'.format(repo.found) }}개</span>
+<nav aria-label="{{ repo.app }} 목록 이동"><a href="{{ url_for('index',repo=repo.id,q=q or None,group=group or None) }}">{{ '검색 결과' if q else '전체' }} 보기 →</a></nav></div>{% endif %}
+</section>{% endfor %}</div>
+{% else %}
+<div class="chat chat-{{ data.app|lower }}">
+<a class="back" href="{{ url_for('index') }}">← 대화 목록</a>
+<h1>{{ data.title or '제목 없는 대화' }}</h1>
+<p class="status">{{ data.app }} · {{ data.pc }} · #{{ data.id }} · 기록 {{ data.record_count }}개 · 시간순</p>
+{% if peer_requests %}<div class="peer-bar"><span class="note">세션 간 요청</span>
+{% for r in peer_requests %}<a class="badge{% if r.status == 'done' %} tag{% elif r.status in ('failed','unknown') %} warn{% endif %}" href="{{ url_for('request_detail', code=r.code) }}" title="{{ r.requester_app }} → {{ r.target_app }} · {{ r.status_label }}">{{ r.code }} · {{ r.requester_app }}→{{ r.target_app }} · {{ r.status_label }}</a>{% endfor %}</div>{% endif %}
+<div class="group-bar">{% for g in assigned %}<a class="badge tag" href="{{ url_for('index', group=g.id) }}">{{ g.name }}</a>{% else %}<span class="badge">미분류</span>{% endfor %}
+{% if catalog %}<details class="group-picker"><summary>그룹 지정</summary>
+<form method="post" action="{{ url_for('session_groups', sid=data.id) }}">{{ csrf() }}
+{% set mine = assigned|map(attribute='id')|list %}
+<ul class="check-list">{% for g in catalog %}<li><label class="check"><input type="checkbox" name="group" value="{{ g.id }}"{% if g.id in mine %} checked{% endif %}><span>{{ g.name }}{% if g.description %} <small>{{ g.description }}</small>{% endif %}</span></label></li>{% endfor %}</ul>
+<button class="primary">저장</button></form></details>
+{% else %}<a class="small-link" href="{{ url_for('groups_page') }}">그룹 만들기 →</a>{% endif %}</div>
+{% for msg in data.messages %}
+<article id="m{{ msg.id }}" class="turn-{{ msg.role }}{% if msg.branch %} branch-message{% endif %}">
+<div class="heading"><b>{% if msg.branch %}<span class="branch-label">분기 #{{ msg.branch }}</span> {% endif %}{{ '분기 시작' if msg.boundary else ('사용자' if msg.role=='user' else data.app) }}</b><time datetime="{{ msg.stamp }}">{{ msg.stamp|localtime }}</time></div>
+{% if msg.boundary %}<details><summary>분기 기록 원문</summary><pre>{{ msg.body }}</pre></details>{% elif msg.role=='assistant' %}<div class="markdown-body">{{ msg.body|chat_markdown }}</div>{% else %}<pre>{{ msg.body }}</pre>{% endif %}
+</article>{% endfor %}
+</div>
+{% endif %}</main></html>

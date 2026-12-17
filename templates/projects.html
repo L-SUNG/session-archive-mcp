@@ -1,0 +1,43 @@
+<div class="settings">
+<div class="page-head"><div><h1>설정</h1><p class="subtitle">순차 개발 협업에 쓸 git 프로젝트입니다. 한 프로젝트에서는 한 번에 한 앱만 작업하고, 각 단계는 사용자가 승인해야 실행됩니다. 앱마다 고칠 수 있는 경로를 정하면, 그 밖의 파일이 바뀐 단계는 커밋하지 않고 멈춥니다.</p></div></div>
+{% include 'settings_tabs.html' %}
+{% if message %}<p class="flash" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+
+{% macro project_form(p) %}
+<form method="post" action="{{ url_for('project_save', pid=p.id) if p else url_for('project_create') }}" class="project-form">{{ csrf() }}
+<div class="form-grid">
+<label>이름<input name="name" value="{{ p.name if p else '' }}" maxlength="60" required></label>
+<label>저장소 폴더 (git 최상위)<input name="path" value="{{ p.path if p else '' }}" placeholder="C:\path\to\my-project" required></label>
+<label>Claude가 고칠 수 있는 경로<textarea name="roles_claude" rows="3" placeholder="templates/*&#10;static/*">{{ p.roles.get('Claude', [])|join('\n') if p else '' }}</textarea></label>
+<label>Codex(GPT)가 고칠 수 있는 경로<textarea name="roles_gpt" rows="3" placeholder="*.py&#10;tests/*">{{ p.roles.get('GPT', [])|join('\n') if p else '' }}</textarea></label>
+<label>Claude가 실행할 수 있는 명령 <small>(한 줄에 하나, 앞부분 일치. Codex는 샌드박스 안에서 자유롭게 실행)</small><textarea name="commands_claude" rows="2" placeholder="python -m unittest&#10;npm test">{{ p.commands.get('Claude', [])|join('\n') if p else '' }}</textarea></label>
+<label>인수인계 문서 폴더<input name="handoff_dir" value="{{ p.handoff_dir if p else 'docs/handoff' }}"></label>
+</div>
+<label class="check"><input type="checkbox" name="auto_commit" value="1"{% if not p or p.auto_commit %} checked{% endif %}> 단계가 끝나면 자동으로 커밋</label>
+<div class="form-actions inline"><button class="primary">{{ '저장' if p else '프로젝트 등록' }}</button></div>
+</form>
+{% endmacro %}
+
+<section class="section-block">
+<div class="section-head first"><h2>프로젝트 {{ projects|length }}개</h2><span class="status">경로는 한 줄에 하나씩, 예: <code>templates/*</code>, <code>*.py</code> (<code>*</code>는 하위 폴더까지 포함)</span></div>
+<details class="card create-group"{% if not projects %} open{% endif %}><summary>새 프로젝트 등록</summary>{{ project_form(none) }}</details>
+{% for p in projects %}
+<section class="card group-card" id="project-{{ p.id }}">
+<div class="group-head"><div><h3>{{ p.name }}</h3><p class="note"><code>{{ p.path }}</code></p></div>
+{% if p.open_request %}<a class="badge warn" href="{{ url_for('request_detail', code=p.open_request.code) }}">진행 중 {{ p.open_request.code }}</a>{% else %}<span class="badge tag">다음 단계 받을 수 있음</span>{% endif %}</div>
+<dl class="facts">
+<div><dt><span class="swatch s-claude" aria-hidden="true"></span>Claude 경로</dt><dd>{{ p.roles.get('Claude', [])|join(', ') or '없음' }}</dd></div>
+<div><dt><span class="swatch s-gpt" aria-hidden="true"></span>Codex 경로</dt><dd>{{ p.roles.get('GPT', [])|join(', ') or '없음' }}</dd></div>
+<div><dt>Claude 명령</dt><dd>{{ p.commands.get('Claude', [])|join(', ') or '없음' }}</dd></div>
+<div><dt>인수인계 · 커밋</dt><dd>{{ p.handoff_dir }} · {{ '자동 커밋' if p.auto_commit else '커밋 안 함' }}</dd></div>
+<div><dt>작업 세션</dt><dd>{% for app, sid in p.workers.items() %}{{ app }} <code>{{ sid[:8] }}</code>{% if not loop.last %}, {% endif %}{% else %}첫 단계에서 만들어짐{% endfor %}</dd></div>
+</dl>
+<details class="group-edit"><summary>수정 / 삭제</summary>{{ project_form(p) }}
+<form method="post" action="{{ url_for('project_save', pid=p.id) }}" class="danger-zone">{{ csrf() }}<input type="hidden" name="action" value="delete">
+<label class="check"><input type="checkbox" name="confirm" value="1" required> 프로젝트 등록을 지웁니다. 저장소와 커밋은 그대로 남습니다.</label>
+<button class="danger">삭제</button></form></details>
+</section>
+{% endfor %}
+</section>
+</div>

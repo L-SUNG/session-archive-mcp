@@ -1,0 +1,42 @@
+<div class="dashboard">
+<div class="page-head"><div><h1>대시보드</h1>{{ status_line() }}</div>
+<form method="post" action="{{ url_for('sync') }}">{{ csrf() }}<input type="hidden" name="next" value="dashboard"><button class="primary">지금 수집</button></form></div>
+
+<div class="section-head first"><h2>저장 용량</h2></div>
+<div class="tiles">
+<section class="card tile"><small>DB 파일 전체</small><strong>{{ board.file_size }}</strong><span>본문·검색 색인·여유 공간 포함</span></section>
+<section class="card tile"><small>검색 색인</small><strong>{{ board.search_index.size }}</strong><span>파일의 {{ board.search_index.share }}% · 형태소 {{ board.search_index.morphs }} · 단어 {{ board.search_index.terms }} · 부분 문자열 {{ board.search_index.literals }}</span></section>
+{% for s in board.stores %}
+<section class="card tile"><small><span class="swatch s-{{ s.app|lower }}" aria-hidden="true"></span>{{ s.app }} 대화 본문</small><strong>{{ s.size }}</strong>
+<span>세션 {{ '{:,}'.format(s.sessions) }}개 · 메시지 {{ '{:,}'.format(s.messages) }}개 · 본문의 {{ s.share }}%</span></section>
+{% endfor %}
+</div>
+
+<div class="section-head"><h2>최근 3시간</h2><span class="status">{{ board.span }} · 10분 단위</span></div>
+{% for c in board.charts %}
+<section class="card chart-card">
+<div class="chart-head"><div><h3>{{ c.title }}</h3><small>{{ c.note }}</small></div>
+<ul class="legend">{% for s in c.series %}<li><span class="swatch {{ s.cls }}" aria-hidden="true"></span>{{ s.name }} <small>{{ s.summary }}</small></li>{% endfor %}</ul></div>
+{% if c.key == 'collected' %}{% if not board.logging_since %}<p class="note">수집 기록은 이 기능이 추가된 뒤부터 쌓입니다. 다음 수집부터 표시됩니다.</p>
+{% elif board.partial %}<p class="note">수집 기록은 {{ board.logging_since }}부터 쌓이기 시작해서, 그 이전 구간은 0으로 보입니다.</p>{% endif %}{% endif %}
+<div class="chart-wrap">
+<svg class="line-chart" viewBox="0 0 {{ board.width }} {{ board.height }}" tabindex="0" role="img"
+     aria-label="{{ c.title }}: 최근 3시간 10분 단위, {% for s in c.series %}{{ s.name }} {{ s.size }}{% if not loop.last %}, {% endif %}{% endfor %}. 화살표 키로 구간을 옮길 수 있습니다."
+     data-chart='{{ c.payload|tojson }}'>
+{% for t in c.ticks %}<line class="grid{% if loop.first %} base{% endif %}" x1="{{ board.left }}" x2="{{ board.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="axis" x="{{ board.left - 8 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.label }}</text>{% endfor %}
+{% for l in c.labels %}<text class="axis" x="{{ l.x }}" y="{{ board.label_y }}" text-anchor="middle">{{ l.text }}</text>{% endfor %}
+{% for s in c.series %}<polyline class="line {{ s.cls }}" points="{{ s.points }}"/>{% endfor %}
+{% for s in c.series %}<text class="end-label" x="{{ board.end_x }}" y="{{ s.label_y }}">{{ s.end }}</text>{% endfor %}
+<line class="crosshair" x1="0" x2="0" y1="{{ board.top }}" y2="{{ board.baseline }}" visibility="hidden"/>
+{% for s in c.series %}<circle class="dot {{ s.cls }}" r="4.5" cx="0" cy="0" visibility="hidden"/>{% endfor %}
+<rect class="hit" x="{{ board.left }}" y="0" width="{{ board.right - board.left }}" height="{{ board.baseline }}"/>
+</svg>
+<div class="chart-tip" hidden></div>
+</div>
+<details><summary>표로 보기</summary>
+<table><thead><tr><th>구간</th>{% for col in c.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in c.rows %}<tr><td>{{ r.span }}</td>{% for cell in r.cells %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></details>
+</section>
+{% endfor %}
+</div>

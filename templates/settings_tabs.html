@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="설정 메뉴">
+<a href="{{ url_for('settings_page') }}"{% if view == 'settings' %} aria-current="page"{% endif %}>화면</a>
+<a href="{{ url_for('groups_page') }}"{% if view in ('groups', 'proposal') %} aria-current="page"{% endif %}>그룹{% if pending_count %} <span class="badge accent">{{ pending_count }}</span>{% endif %}</a>
+<a href="{{ url_for('collection_page') }}"{% if view == 'collection' %} aria-current="page"{% endif %}>수집</a>
+<a href="{{ url_for('projects_page') }}"{% if view == 'projects' %} aria-current="page"{% endif %}>프로젝트</a>
+</nav>

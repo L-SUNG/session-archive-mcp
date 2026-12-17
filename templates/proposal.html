@@ -1,0 +1,27 @@
+<div class="settings">
+<a class="back" href="{{ url_for('groups_page') }}">← 그룹 설정</a>
+<div class="page-head"><div><h1>그룹 제안 검토</h1><p class="subtitle"><span class="badge">{{ item.actor }}</span> {{ item.created|localtime }}에 제안했습니다. 승인하면 그룹이 생기고 체크한 대화와 키워드가 바로 적용됩니다.</p></div></div>
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+{% if item.reason %}<blockquote class="card reason">{{ item.reason }}</blockquote>{% endif %}
+{% if item.status != 'pending' %}<p class="flash">이미 {{ '승인' if item.status == 'approved' else '거절' }}된 제안입니다.</p>{% else %}
+<form method="post" class="proposal-form">{{ csrf() }}
+<section class="card"><div class="form-grid">
+<label>그룹 이름<input name="name" value="{{ item.name }}" maxlength="60" required></label>
+<label>설명<input name="description" value="{{ item.description }}" maxlength="300"></label></div></section>
+
+<section class="card"><div class="section-head first"><h2>지정할 대화</h2><span class="status">체크를 풀면 그 대화는 지정하지 않습니다</span></div>
+<ul class="check-list">{% for s in item.sessions %}
+<li><label class="check"><input type="checkbox" name="session" value="{{ s.id }}" checked>
+<span><b>{{ s.title or '제목 없는 대화' }}</b><small><span class="swatch s-{{ s.app|lower }}" aria-hidden="true"></span>{{ s.app }} · #{{ s.id }} · {{ s.updated|localtime('%m-%d %H:%M') }}</small></span></label>
+<a href="{{ url_for('detail', sid=s.id) }}" class="small-link">열기</a></li>
+{% else %}<li class="note">제안에 대화가 없습니다.</li>{% endfor %}</ul></section>
+
+<section class="card"><div class="section-head first"><h2>키워드</h2><span class="status">체크한 키워드만 그룹에 들어갑니다</span></div>
+<ul class="check-list">{% for k in item.keywords %}
+<li><label class="check"><input type="checkbox" name="keyword" value="{{ k.term }}" checked><span><code>{{ k.term }}</code>{% if k.note %} <small>{{ k.note }}</small>{% endif %}</span></label></li>
+{% else %}<li class="note">제안에 키워드가 없습니다.</li>{% endfor %}</ul></section>
+
+<div class="form-actions"><button class="primary" name="action" value="approve">승인하고 그룹 만들기</button>
+<button name="action" value="reject" formnovalidate>거절</button></div>
+</form>{% endif %}
+</div>

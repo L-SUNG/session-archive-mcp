@@ -1,0 +1,42 @@
+<div class="search-page">
+<div class="page-head"><div><h1>검색</h1><p class="status">모든 대화의 제목과 본문을 찾습니다. 한국어는 형태소로 맞추므로 조사·어미가 달라도 찾습니다.</p></div>
+<nav class="segmented" aria-label="AI 필터">
+<a href="{{ url_for('search_page', q=q or None, group=group or None) }}"{% if not selected %} aria-current="true"{% endif %}>둘 다</a>
+{% for a in apps %}<a href="{{ url_for('search_page', repo=a.id, q=q or None, group=group or None) }}"{% if selected == a.id %} aria-current="true"{% endif %}><span class="swatch s-{{ a.app|lower }}" aria-hidden="true"></span>{{ a.app }}만</a>{% endfor %}
+</nav></div>
+<form class="search big-search" method="get" role="search">{% if selected %}<input type="hidden" name="repo" value="{{ selected }}">{% endif %}{% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+<input type="search" name="q" aria-label="검색어" placeholder="예: 서버를 재시작한 방법, 3-5 라인 장애" value="{{ q }}" maxlength="512"{% if not q %} autofocus{% endif %}><button class="primary">검색</button></form>
+{% if catalog.groups %}<nav class="chips" aria-label="그룹 범위">
+<a href="{{ url_for('search_page', repo=selected, q=q or None) }}"{% if not group %} aria-current="true"{% endif %}>모든 대화</a>
+{% for g in catalog.groups %}<a href="{{ url_for('search_page', repo=selected, q=q or None, group=g.id) }}"{% if group == g.id|string %} aria-current="true"{% endif %}>{{ g.name }}</a>{% endfor %}
+<a href="{{ url_for('search_page', repo=selected, q=q or None, group='none') }}"{% if group == 'none' %} aria-current="true"{% endif %}>미분류</a>
+</nav>{% endif %}
+
+{% if not q %}
+<section class="card search-tips"><h2>이렇게 찾을 수 있습니다</h2>
+<ul>
+<li><b>문장처럼 입력</b> <span>"적재한 냉각기를"은 "냉각기의 … 적재했다"도 찾습니다. 조사와 어미는 무시합니다.</span></li>
+<li><b>여러 단어</b> <span>모든 단어가 한 메시지 안에 있는 대화를 찾습니다. 떨어져 있어도 됩니다.</span></li>
+<li><b>식별자·부분 글자</b> <span><code>3-5</code>, <code>REQ-000004</code>처럼 기호가 든 말은 글자 그대로 맞춥니다. 세 글자 이상이면 단어 중간도 찾습니다.</span></li>
+<li><b>순서</b> <span>그룹 이름·키워드와 맞는 대화 → 그룹이 있는 대화 → 미분류 대화 순이고, 같은 순서 안에서는 관련도(BM25)가 높은 것이 위입니다.</span></li>
+</ul></section>
+{% else %}
+<div class="result-head"><p class="status"><b>{{ '{:,}'.format(found.total) }}개 대화</b>{% if found.total %} · {{ offset + 1 }}–{{ offset + found.results|length }}번째{% endif %}{% if found.morphs %} · 형태소 {% for t in found.morphs %}<code>{{ t }}</code>{% if not loop.last %} {% endif %}{% endfor %}{% endif %}</p>
+{% if found.matched_groups %}<p class="note">그룹 일치: {% for g in found.matched_groups %}<span class="badge tag">{{ g.name }}</span> {% endfor %}</p>{% endif %}</div>
+<ol class="search-results" start="{{ offset + 1 }}">{% for r in found.results %}
+<li class="card result">
+<div class="result-top"><a class="result-title" href="{{ url_for('detail', sid=r.id) }}"><span class="swatch s-{{ r.app|lower }}" aria-hidden="true"></span><b>{{ r.title or '제목 없는 대화' }}</b></a>
+<small><span class="badge{% if r.tier == 1 %} accent{% endif %}">{{ {1: '그룹 일치', 2: '그룹 대화', 3: '미분류'}[r.tier] }}</span>{% for g in r.groups %}<span class="badge tag">{{ g.name }}</span>{% endfor %}<time datetime="{{ r.updated }}">{{ r.updated|localtime('%Y-%m-%d %H:%M') }}</time></small></div>
+{% if r.hits %}<p class="note hit-count">맞은 메시지 {{ r.hit_count }}개{% if r.hit_count > r.hits|length %} · 관련도 높은 {{ r.hits|length }}개{% endif %}</p>
+<ul class="hits">{% for h in r.hits %}<li><a href="{{ url_for('detail', sid=r.id) }}#m{{ h.message_id }}"><span class="hit-meta">{{ '사용자' if h.role == 'user' else r.app }} · <time datetime="{{ h.stamp }}">{{ h.stamp|localtime('%m-%d %H:%M') }}</time></span>
+<span class="hit-text">{{ h.snippet|highlight(terms) }}</span></a></li>{% endfor %}</ul>
+{% elif r.text_match %}<p class="note">제목이 검색어와 맞습니다.</p>
+{% else %}<p class="note">검색어가 이 대화의 그룹 이름·키워드와 맞습니다. 본문에는 없습니다.</p>{% endif %}
+</li>
+{% else %}<li class="card empty-result"><p>맞는 대화가 없습니다.</p><p class="note">단어를 줄이거나 다른 말로 찾아보세요. 모든 단어가 한 메시지 안에 있어야 합니다.</p></li>{% endfor %}</ol>
+{% if found.total > offset + found.results|length or offset %}<nav class="pager" aria-label="검색 결과 이동">
+{% if offset %}<a href="{{ url_for('search_page', q=q, repo=selected, group=group or None, offset=(offset - page_size) if offset > page_size else None) }}">← 이전</a>{% else %}<span></span>{% endif %}
+{% if found.total > offset + found.results|length %}<a href="{{ url_for('search_page', q=q, repo=selected, group=group or None, offset=offset + page_size) }}">다음 →</a>{% endif %}
+</nav>{% endif %}
+{% endif %}
+</div>

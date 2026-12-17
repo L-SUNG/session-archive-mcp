@@ -1,0 +1,36 @@
+<div class="guide">
+<h1>초기 설정과 MCP 연결</h1>
+<p>관리 서버가 이 PC의 Claude Code와 OpenAI Codex 대화를 수집합니다. 앱에 <code>session-archive</code>를 등록하면 두 저장소를 모두 검색하고 읽을 수 있습니다. 아래 명령에는 현재 설치 경로가 들어 있습니다.</p>
+<nav class="guide-links" aria-label="도움말 목차"><a href="#first">첫 실행</a><a href="#claude-code">Claude Code</a><a href="#claude-desktop">Claude Desktop</a><a href="#codex">OpenAI Codex</a><a href="#verify">연결 확인</a></nav>
+<section id="first"><h2>처음 설치할 때</h2>
+<p>이미 로그인했다면 아래에서 사용할 앱을 선택하세요. 새로 설치하는 경우에는 Windows에서 Python 3.12를 준비하고 PowerShell에서 아래 명령을 순서대로 실행합니다.</p>
+<pre><code>Set-Location -LiteralPath {{ project }}
+.\archive.cmd password
+.\archive.cmd serve</code></pre>
+<p>10자 이상의 비밀번호를 두 번 입력합니다. 첫 실행 시 가상 환경과 패키지가 설치됩니다. 서버를 실행한 창을 열어 두고 <a href="/">관리 페이지</a>에 로그인하세요. <strong>지금 수집</strong>을 누르고 새로 고치면 저장소별 세션 수를 확인할 수 있습니다.</p></section>
+<section id="claude-code"><h2>Claude Code 연결</h2>
+<p>Claude Code CLI를 설치한 PC에서 새 PowerShell 창을 엽니다. 아래 명령은 현재 Windows 사용자의 모든 프로젝트에 보관함을 등록합니다.</p>
+<pre><code>claude mcp add --scope user --env {{ env_arg }} --env SESSION_ARCHIVE_CLIENT=claude --transport stdio session-archive -- {{ python }} {{ script }}
+claude mcp get session-archive</code></pre>
+<p>상태가 <code>Connected</code>인지 확인합니다. Claude Code 대화 안에서는 <code>/mcp</code>로 연결 상태를 볼 수 있습니다. <a href="https://code.claude.com/docs/en/mcp">Claude Code 공식 가이드</a></p></section>
+<section id="claude-desktop"><h2>Claude Desktop 연결</h2>
+<ol><li>Claude Desktop에서 <strong>설정 → 개발자 → 설정 편집(Edit Config)</strong>을 엽니다.</li>
+<li>빈 설정 파일이면 아래 JSON 전체를 붙여넣습니다. 기존 설정이 있으면 <code>mcpServers</code> 안에 <code>session-archive</code> 항목만 추가하세요.</li>
+<li>저장하고 Claude Desktop을 완전히 종료한 뒤 다시 엽니다. 새 대화에서 아래 연결 확인 문장을 입력하세요.</li></ol>
+<pre><code>{{ config }}</code></pre><p><a href="https://modelcontextprotocol.io/docs/develop/connect-local-servers">Claude Desktop 로컬 MCP 설정 가이드</a></p></section>
+<section id="codex"><h2>OpenAI Codex 연결</h2>
+<p>관리 화면에서 <strong>GPT</strong>는 이 PC의 Codex 세션을 뜻합니다. Codex CLI가 설치된 PowerShell에서 아래 명령을 실행하세요.</p>
+<pre><code>codex mcp add session-archive --env {{ env_arg }} --env SESSION_ARCHIVE_CLIENT=gpt -- {{ python }} {{ script }}
+codex mcp get session-archive</code></pre>
+<p>출력에 <code>stdio</code>와 위 실행 경로가 보이는지 확인합니다. Codex 앱을 다시 열거나 새 CLI 세션을 시작한 뒤 보관함을 조회하세요. <a href="https://developers.openai.com/codex/mcp/">Codex 공식 MCP 가이드</a></p></section>
+<section id="verify"><h2>연결 후 첫 조회</h2>
+<p>연결한 앱의 새 대화에서 다음과 같이 요청하세요.</p>
+<blockquote>session-archive의 list_repositories를 호출해서 이 PC의 Claude와 GPT 저장소 이름과 세션 수를 보여줘.</blockquote>
+<p>두 저장소가 보이면 관리 화면에서 세션 제목 하나를 골라 다음처럼 요청해 보세요.</p>
+<blockquote>세션 보관함에서 ‘(관리 화면에서 고른 세션 제목)’을 찾아 전체 대화를 시간순으로 읽고 분기가 시작된 곳을 알려줘.</blockquote>
+<details><summary>서버나 세션이 보이지 않을 때</summary>
+<ul><li><strong>명령을 찾을 수 없음</strong> — <code>claude --version</code> 또는 <code>codex --version</code>으로 CLI 설치를 확인하고 새 PowerShell에서 다시 실행합니다. Claude Desktop만 사용하는 경우에는 개발자 설정에서 JSON으로 연결할 수 있습니다.</li>
+<li><strong>이미 등록된 서버</strong> — 앱별 조회 명령이나 개발자 설정에서 기존 실행 경로를 확인합니다. 프로젝트를 옮겼다면 새 위치에서 실행한 관리 페이지에 표시되는 경로로 등록을 갱신하세요.</li>
+<li><strong>저장소는 보이지만 세션이 0개</strong> — 같은 Windows 계정으로 Claude Code 또는 Codex에서 대화를 만든 뒤, 관리 화면에서 수집이 켜져 있는지 확인하고 <strong>지금 수집</strong>을 누르세요. 수집 대상은 두 앱의 로컬 로그입니다.</li>
+<li><strong>연결 주소나 암호 입력 화면이 나옴</strong> — 이 프로젝트는 앱이 Python을 직접 실행하는 로컬 stdio 방식을 사용합니다. 관리 페이지 비밀번호는 웹 로그인에 사용합니다.</li></ul></details></section>
+</div>

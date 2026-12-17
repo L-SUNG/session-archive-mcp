@@ -1,0 +1,40 @@
+<div class="chat">
+<a class="back" href="{{ url_for('requests_page') }}">← 요청 목록</a>
+<h1><code class="req-code">{{ item.code }}</code> {% if item.mode == 'work' %}{{ item.project }} <span class="badge accent">작업 단계</span>{% else %}{{ item.target_title or ('#' ~ item.target_session_id) }}{% endif %}</h1>
+<p class="status"><span class="swatch s-{{ item.requester_app|lower }}" aria-hidden="true"></span>{{ item.requester_app }} → <span class="swatch s-{{ item.target_app|lower }}" aria-hidden="true"></span>{{ item.target_app }}
+ · <span class="badge{% if item.status == 'done' %} tag{% elif item.status in ('failed','unknown') %} warn{% endif %}">{{ item.status_label }}</span>
+ · 요청 <time datetime="{{ item.created }}">{{ item.created|localtime }}</time>{% if item.finished %} · 끝남 <time datetime="{{ item.finished }}">{{ item.finished|localtime }}</time>{% endif %}{% if item.duration_seconds is not none %} · {{ item.duration_seconds }}초{% endif %}</p>
+{% if message %}<p class="flash" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+<div class="request-links">
+{% if item.target_session_id %}<a class="small-link" href="{{ url_for('detail', sid=item.target_session_id) }}">{{ '맥락 대화 열기' if item.mode == 'work' else '대상 대화 열기' }} →</a>{% endif %}
+{% if item.fork_session_id %}<a class="small-link" href="{{ url_for('detail', sid=item.fork_session_id) }}">{{ '작업 세션 열기' if item.mode == 'work' else '검토 갈래 열기' }} →</a>{% elif item.fork_native_id %}<span class="note">{{ '작업 세션' if item.mode == 'work' else '갈래' }}는 다음 수집 때 연결됩니다</span>{% endif %}
+{% if item.status == 'queued' %}<form method="post" action="{{ url_for('request_cancel', code=item.code) }}">{{ csrf() }}<button class="ghost small">요청 취소</button></form>{% endif %}
+</div>
+{% if item.mode == 'work' %}
+{% if item.status == 'awaiting' %}<section class="card approve-card"><h2>이 단계를 실행할까요?</h2>
+<p class="note">{{ item.target_app }}가 <code>{{ item.project }}</code> 저장소에서 아래 작업을 합니다. 맡은 경로 밖 파일이 바뀌면 커밋하지 않고 멈춥니다. 작업 트리가 깨끗해야 시작합니다.</p>
+<div class="form-actions inline"><form method="post" action="{{ url_for('request_decide', code=item.code) }}">{{ csrf() }}<input type="hidden" name="action" value="approve"><button class="primary">승인하고 실행</button></form>
+<form method="post" action="{{ url_for('request_decide', code=item.code) }}">{{ csrf() }}<input type="hidden" name="action" value="reject"><button>거절</button></form></div></section>{% endif %}
+{% if item.status == 'review' %}<section class="card approve-card warn-card"><h2>맡은 경로 밖 변경 확인</h2>
+<p class="note">아래 파일은 {{ item.target_app }}에게 맡긴 경로 밖입니다. 저장소에서 변경을 확인한 뒤 고르세요. 경로 밖 파일을 지우거나 되돌렸다면 <b>정리 후 다시 확인</b>을 누르세요. 이 단계가 끝나야 다음 단계를 받을 수 있습니다.</p>
+<ul class="file-list">{% for f in item.outside_role %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
+<div class="form-actions inline"><form method="post" action="{{ url_for('request_review', code=item.code) }}">{{ csrf() }}<input type="hidden" name="action" value="recheck"><button class="primary">정리 후 다시 확인</button></form>
+<form method="post" action="{{ url_for('request_review', code=item.code) }}">{{ csrf() }}<input type="hidden" name="action" value="commit"><button>그대로 커밋하고 완료</button></form>
+<form method="post" action="{{ url_for('request_review', code=item.code) }}">{{ csrf() }}<input type="hidden" name="action" value="handled"><button>직접 처리했음 (커밋 안 함)</button></form></div></section>{% endif %}
+<dl class="facts work-facts">
+<div><dt>프로젝트</dt><dd>{{ item.project }}</dd></div>
+{% if item.approved %}<div><dt>승인</dt><dd><time datetime="{{ item.approved }}">{{ item.approved|localtime }}</time></dd></div>{% endif %}
+{% if item.base_commit %}<div><dt>기준 커밋</dt><dd><code>{{ item.base_commit[:10] }}</code></dd></div>{% endif %}
+{% if item.result_commit %}<div><dt>결과 커밋</dt><dd><code>{{ item.result_commit[:10] }}</code></dd></div>{% endif %}
+{% if item.handoff_path %}<div><dt>인수인계 문서</dt><dd><code>{{ item.handoff_path }}</code></dd></div>{% endif %}
+{% if item.fork_native_id %}<div><dt>작업 세션</dt><dd><code>{{ item.fork_native_id[:8] }}</code></dd></div>{% endif %}
+</dl>
+{% if item.changed_files %}<details class="changed"><summary>바뀐 파일 {{ item.changed_files|length }}개</summary><ul class="file-list">{% for f in item.changed_files %}<li><code>{{ f }}</code>{% if f in item.outside_role %} <span class="badge warn">경로 밖</span>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+{% endif %}
+{% if item.read_only_verified == false %}<p class="flash error">검토 모드로 시작했다는 기록이 없습니다. 상대 기록에서 변경이 없었는지 확인하세요.</p>{% endif %}
+{% if item.error and item.status != 'done' %}<p class="flash error">{{ item.error }}</p>{% endif %}
+<article class="turn-user"><div class="heading"><b>요청 · {{ item.requester_app }}</b></div><pre>{{ item.request }}</pre></article>
+<article class="turn-assistant"><div class="heading"><b>답 · {{ item.target_app }}</b></div>
+{% if item.reply_full %}<div class="markdown-body">{{ item.reply_full|chat_markdown }}</div>{% else %}<p class="note">{{ item.note or '아직 답이 없습니다.' }}</p>{% endif %}</article>
+</div>

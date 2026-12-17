@@ -1,0 +1,69 @@
+<div class="settings">
+<div class="page-head"><div><h1>설정</h1><p class="subtitle">대화를 그룹으로 분류하고, 그룹마다 자주 쓰는 키워드와 그 뜻을 적어 둡니다. Claude와 GPT도 MCP로 키워드와 분류를 고칠 수 있고, 새 그룹은 제안만 할 수 있습니다.</p></div></div>
+{% include 'settings_tabs.html' %}
+{% if message %}<p class="flash" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+
+{% if catalog.pending_proposals %}
+<section class="section-block"><div class="section-head first"><h2>승인 대기 중인 제안</h2><span class="status">승인하면 그룹이 생기고 체크한 대화가 바로 지정됩니다</span></div>
+<ul class="proposal-list">{% for p in catalog.pending_proposals %}
+<li class="card"><div><b>{{ p.name }}</b> <span class="badge">{{ p.actor }}</span>
+<small>대화 {{ p.sessions|length }}개 · 키워드 {{ p.keywords|length }}개 · {{ p.created|localtime }}</small>
+{% if p.reason %}<p class="note">{{ p.reason }}</p>{% endif %}</div>
+<a class="button primary" href="{{ url_for('proposal_page', pid=p.id) }}">검토하기</a></li>
+{% endfor %}</ul></section>
+{% endif %}
+
+<section class="section-block">
+<div class="section-head first"><h2>그룹 {{ catalog.groups|length }}개</h2><span class="status">전체 대화 {{ catalog.conversations }}개 · 미분류 {{ catalog.unclassified }}개</span></div>
+<details class="card create-group"{% if not catalog.groups %} open{% endif %}><summary>새 그룹 만들기</summary>
+<form method="post" action="{{ url_for('group_create') }}" class="form-grid">{{ csrf() }}
+<label>이름<input name="name" maxlength="60" required></label>
+<label>설명<input name="description" maxlength="300" placeholder="어떤 대화를 모으는 그룹인지"></label>
+<div class="form-actions inline"><button class="primary">만들기</button></div></form></details>
+
+{% for g in catalog.groups %}
+<section class="card group-card" id="group-{{ g.id }}">
+<div class="group-head"><div><h3>{{ g.name }}</h3>{% if g.description %}<p class="note">{{ g.description }}</p>{% endif %}</div>
+<a class="badge" href="{{ url_for('index', group=g.id) }}">대화 {{ g.conversations }}개 →</a></div>
+<table class="keyword-table"><thead><tr><th>키워드</th><th>뜻</th><th>추가한 쪽</th><th><span class="sr-only">삭제</span></th></tr></thead><tbody>
+{% for k in g.keywords %}<tr><td><code>{{ k.term }}</code></td><td>{{ k.note or '—' }}</td><td><span class="badge">{{ k.source }}</span></td>
+<td><form method="post" action="{{ url_for('group_update', gid=g.id) }}">{{ csrf() }}<input type="hidden" name="action" value="keyword-remove"><input type="hidden" name="term" value="{{ k.term }}"><button class="ghost small" aria-label="{{ k.term }} 삭제">삭제</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="note">아직 키워드가 없습니다.</td></tr>{% endfor %}
+</tbody></table>
+<form method="post" action="{{ url_for('group_update', gid=g.id) }}" class="keyword-add">{{ csrf() }}<input type="hidden" name="action" value="keyword-add">
+<input name="term" maxlength="80" placeholder="키워드 (예: 3-5)" aria-label="키워드" required><input name="note" maxlength="200" placeholder="뜻 (예: 3공장 5라인)" aria-label="키워드 뜻"><button>추가</button></form>
+<details class="group-edit"><summary>이름·설명 수정 / 삭제</summary>
+<form method="post" action="{{ url_for('group_update', gid=g.id) }}" class="form-grid">{{ csrf() }}
+<label>이름<input name="name" value="{{ g.name }}" maxlength="60" required></label>
+<label>설명<input name="description" value="{{ g.description }}" maxlength="300"></label>
+<div class="form-actions inline"><button>저장</button></div></form>
+<form method="post" action="{{ url_for('group_update', gid=g.id) }}" class="danger-zone">{{ csrf() }}<input type="hidden" name="action" value="delete">
+<label class="check"><input type="checkbox" name="confirm" value="1" required> 그룹을 삭제합니다. 대화 {{ g.conversations }}개의 지정과 키워드 {{ g.keywords|length }}개가 함께 지워집니다.</label>
+<button class="danger">그룹 삭제</button></form>
+</details>
+</section>
+{% endfor %}
+</section>
+
+<section class="section-block" id="history"><div class="section-head"><h2>최근 변경</h2><span class="status">Claude·GPT가 바꾼 내용도 여기서 되돌릴 수 있습니다</span></div>
+<div class="card history"><table><thead><tr><th>시각</th><th>누가</th><th>내용</th><th><span class="sr-only">되돌리기</span></th></tr></thead><tbody>
+{% for c in history %}<tr{% if c.reverted %} class="reverted"{% endif %}><td><time datetime="{{ c.at }}">{{ c.at|localtime('%m-%d %H:%M') }}</time></td><td><span class="badge">{{ c.actor }}</span></td>
+<td>{% set d = c.detail %}{% set g = c.group_name or '' %}
+{% if c.action == 'keyword_add' %}<b>{{ g }}</b>에 키워드 <code>{{ d.term }}</code> 추가{% if d.note %} ({{ d.note }}){% endif %}
+{% elif c.action == 'keyword_update' %}<b>{{ g }}</b> 키워드 <code>{{ d.before.term }}</code> 수정 → <code>{{ d.after.term }}</code>{% if d.after.note %} ({{ d.after.note }}){% endif %}
+{% elif c.action == 'keyword_remove' %}<b>{{ g }}</b>에서 키워드 <code>{{ d.term }}</code> 삭제
+{% elif c.action == 'assign' %}대화 <a href="{{ url_for('detail', sid=c.sid) }}">#{{ c.sid }}</a>을(를) <b>{{ g }}</b>에 지정
+{% elif c.action == 'unassign' %}대화 <a href="{{ url_for('detail', sid=c.sid) }}">#{{ c.sid }}</a>을(를) <b>{{ g }}</b>에서 해제
+{% elif c.action == 'group_create' %}그룹 <b>{{ g }}</b> 생성
+{% elif c.action == 'group_update' %}그룹 <b>{{ d.before.name }}</b> 수정{% if d.before.name != g %} → <b>{{ g }}</b>{% endif %}
+{% elif c.action == 'group_delete' %}그룹 <b>{{ g }}</b> 삭제
+{% elif c.action == 'proposal_create' %}그룹 <b>{{ g }}</b> 제안 (대화 {{ (d.sessions or [])|length }}개)
+{% elif c.action == 'proposal_approve' %}제안 승인 → 그룹 <b>{{ g }}</b> (대화 {{ (d.sessions or [])|length }}개 지정)
+{% elif c.action == 'proposal_reject' %}그룹 <b>{{ g }}</b> 제안 거절
+{% elif c.action == 'revert' %}<b>{{ g }}</b> 변경 #{{ d.change }} 되돌림
+{% else %}{{ c.action }}{% endif %}{% if c.reverted %} <span class="badge">되돌림</span>{% endif %}</td>
+<td>{% if c.reversible %}<form method="post" action="{{ url_for('change_revert', cid=c.id) }}">{{ csrf() }}<button class="ghost small">되돌리기</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="note">아직 변경 기록이 없습니다.</td></tr>{% endfor %}
+</tbody></table></div></section>
+</div>

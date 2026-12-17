@@ -1,0 +1,22 @@
+<div class="settings">
+<div class="page-head"><div><h1>설정</h1><p class="subtitle">화면 테마와 밝기를 고릅니다. 저장하면 모든 화면에 바로 적용됩니다.</p></div></div>
+{% include 'settings_tabs.html' %}
+<form method="post">{{ csrf() }}
+<fieldset><legend>테마</legend>
+<div class="theme-options">
+{% for key, name, note in themes %}
+<label class="option"><input type="radio" name="theme" value="{{ key }}"{% if ui.theme == key %} checked{% endif %}>
+<span class="preview" data-theme="{{ key }}" aria-hidden="true">
+<span class="light"><i></i><s></s><s></s><s></s></span><span class="dark"><i></i><s></s><s></s><s></s></span></span>
+<b>{{ name }}</b><small>{{ note }}</small></label>
+{% endfor %}
+</div></fieldset>
+<fieldset><legend>화면 모드</legend>
+<div class="mode-options">
+{% for key, name in modes %}
+<label class="option"><input type="radio" name="mode" value="{{ key }}"{% if ui.mode == key %} checked{% endif %}><b>{{ name }}</b></label>
+{% endfor %}
+</div></fieldset>
+<div class="form-actions"><button class="primary">저장</button>{% if saved %}<span class="saved" role="status">저장했습니다.</span>{% endif %}</div>
+</form>
+</div>

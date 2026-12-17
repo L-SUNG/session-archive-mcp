@@ -1,0 +1,28 @@
+<div class="list-tools">
+<div class="page-head"><div><h1>요청</h1><p class="status">Claude와 Codex(GPT) 세션이 서로에게 보낸 검토 요청 · 최근 24시간 {{ used }} / {{ limit }}건</p></div>
+<nav class="segmented" aria-label="방향 필터">
+<a href="{{ url_for('requests_page', status=state or None) }}"{% if not direction %} aria-current="true"{% endif %}>양방향</a>
+<a href="{{ url_for('requests_page', status=state or None, dir='c2g') }}"{% if direction == 'c2g' %} aria-current="true"{% endif %}><span class="swatch s-claude" aria-hidden="true"></span>Claude → GPT</a>
+<a href="{{ url_for('requests_page', status=state or None, dir='g2c') }}"{% if direction == 'g2c' %} aria-current="true"{% endif %}><span class="swatch s-gpt" aria-hidden="true"></span>GPT → Claude</a>
+</nav></div>
+<nav class="chips" aria-label="상태 필터">
+<a href="{{ url_for('requests_page', dir=direction or None) }}"{% if not state %} aria-current="true"{% endif %}>전체</a>
+<a href="{{ url_for('requests_page', dir=direction or None, status='active') }}"{% if state == 'active' %} aria-current="true"{% endif %}>승인·대기·실행 <small>{{ counts.active }}</small></a>
+<a href="{{ url_for('requests_page', dir=direction or None, status='done') }}"{% if state == 'done' %} aria-current="true"{% endif %}>완료 <small>{{ counts.done }}</small></a>
+<a href="{{ url_for('requests_page', dir=direction or None, status='problem') }}"{% if state == 'problem' %} aria-current="true"{% endif %}>실패·확인 필요 <small>{{ counts.problem }}</small></a>
+<a href="{{ url_for('requests_page', dir=direction or None, status='cancelled') }}"{% if state == 'cancelled' %} aria-current="true"{% endif %}>취소 <small>{{ counts.cancelled }}</small></a>
+</nav>
+</div>
+<div class="session-groups single">
+<section class="card repo-card">
+<div class="repo-head"><div><h2>요청 목록</h2><small>최신순 · 줄을 누르면 요청과 답을 봅니다</small></div><span class="badge">{{ requests|length }}건</span></div>
+<ul class="session-list scroll request-rows">{% for r in requests %}
+<li><a href="{{ url_for('request_detail', code=r.code) }}">
+<span class="row-title"><code class="req-code">{{ r.code }}</code>{% if r.mode == 'work' %}<span class="badge accent">작업</span><b>{{ r.project }}</b>{% else %}<b>{{ r.target_title or ('#' ~ r.target_session_id) }}</b>{% endif %}</span>
+<small><span class="dir"><span class="swatch s-{{ r.requester_app|lower }}" aria-hidden="true"></span>{{ r.requester_app }} → <span class="swatch s-{{ r.target_app|lower }}" aria-hidden="true"></span>{{ r.target_app }}</span>
+<span class="badge{% if r.status == 'done' %} tag{% elif r.status in ('failed','unknown') %} warn{% endif %}">{{ r.status_label }}</span>
+{% if r.duration_seconds is not none %}<span>{{ r.duration_seconds }}초</span>{% endif %}
+<time datetime="{{ r.created }}">{{ r.created|localtime('%m-%d %H:%M') }}</time></small></a></li>
+{% else %}<li class="empty">{{ '조건에 맞는 요청이 없습니다.' if state or direction else '아직 세션 간 요청이 없습니다. Claude나 Codex 대화에서 상대 앱의 세션에 검토를 요청하면 여기에 쌓입니다.' }}</li>{% endfor %}</ul>
+</section>
+</div>
